@@ -124,7 +124,7 @@ const sitemapFilter = (url) => {
 export default defineConfig({
   site: 'https://groupenettoyageempire.com',
   output: 'static',
-  adapter: netlify(),
+  // Static preview only, no server runtime.
   integrations: [sitemap({ filter: sitemapFilter }), empireBootUrlReplaceIntegration()],
   build: {
     /**
