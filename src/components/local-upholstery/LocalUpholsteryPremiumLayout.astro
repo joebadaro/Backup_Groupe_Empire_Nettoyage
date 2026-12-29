@@ -61,7 +61,8 @@ const heroSlides = [
   },
 ];
 
-const defaultVideoCopy = isEn
+const localVideoTitle = isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage de sofa et de causeuse à Brossard";
+const videoCopy = isEn
   ? {
       title: "See our upholstery cleaning in action",
       subtitle: "A real example of in-home sofa cleaning",
@@ -86,15 +87,6 @@ const defaultVideoCopy = isEn
       allVideosLabel: undefined,
       closeLabel: undefined,
     };
-
-const videoCopy = brossardVideo ? {
-  ...defaultVideoCopy,
-  title: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage d’un sofa et d’une causeuse à Brossard",
-  subtitle: isEn ? "A local job filmed by our team" : "Une intervention de notre équipe à Brossard",
-  description: isEn ? "See how our team combined steam cleaning and an enzyme treatment on this sofa and loveseat." : "Voyez comment notre équipe a combiné le nettoyage à la vapeur et un traitement enzymatique sur ces deux meubles.",
-  youtubeTitle: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage de sofa et de causeuse à Brossard",
-  posterAlt: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage d’un sofa et d’une causeuse à Brossard",
-} : defaultVideoCopy;
 
 const textileBox = isEn
   ? {
@@ -157,10 +149,10 @@ const textileBox = isEn
             description={videoCopy.description}
             youtubeId={brossardVideo ? "iZqbmcUTjJA" : "auWtvSvqucg"}
             posterUrl={brossardVideo ? "/images/videos/video-thumb-sofa-brossard.webp" : undefined}
-            youtubeTitle={videoCopy.youtubeTitle}
+            youtubeTitle={brossardVideo ? localVideoTitle : videoCopy.youtubeTitle}
             allVideosHref={videoCopy.allVideosHref}
             videoAspectRatio="9 / 16"
-            posterAlt={videoCopy.posterAlt}
+            posterAlt={brossardVideo ? localVideoTitle : videoCopy.posterAlt}
             playLabel={videoCopy.playLabel}
             allVideosLabel={videoCopy.allVideosLabel}
             closeLabel={videoCopy.closeLabel}
