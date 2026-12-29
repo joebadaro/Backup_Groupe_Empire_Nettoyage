@@ -31,9 +31,10 @@ function clean(folder){
    .replace(/<link\b[^>]*rel=["'](?:dns-prefetch|preconnect)["'][^>]*>/gi,'')
    .replace(/<form\b/gi,'<form inert')
    .replace(/\s(?:data-netlify|netlify)(?:="true")?(?=[\s>])/gi,'')
-   .replace(/(href=["'])https:\/\/(?:www\.)?groupenettoyageempire\.com\//gi,'$1/')
+   .replace(/(<a\s[^>]*?href=["'])https:\/\/(?:www\.)?groupenettoyageempire\.com\//gi,'$1/')
    .replace(/<head(\s[^>]*)?>/i,m=>m+guard);
-  if(!html.includes(guard)&&/<body/i.test(html))throw Error('Missing preview guard '+path);
+  if(!html.includes(guard))html=html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html[^>]*>)?)/i, m=>m+guard);
+  if(!html.includes(guard))throw Error('Missing preview guard '+path);
   writeFileSync(path,html);
  }
 }
