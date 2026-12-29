@@ -3,10 +3,11 @@
  * Indépendant du Meta Pixel.
  */
 
-import { getOrCreateSessionId } from "./video-visitor-storage";
+import { getOrCreateSessionId, syncVisitCount } from "./video-visitor-storage";
 import {
   captureSmsTrafficParams,
   getPageLabel,
+  getSmsDeviceType,
   getServiceFromPage,
   isMetaRealVisitor,
   isQuickHumanPageView,
@@ -71,7 +72,7 @@ function sendVisitBeacon(payload: Record<string, unknown>): void {
 }
 
 function pagePathKey(): string {
-  return `${location.pathname}${location.search || ""}`.slice(0, 220);
+  return location.pathname.slice(0, 180);
 }
 
 function wasPageEnterSentRecently(path: string): boolean {
@@ -101,12 +102,15 @@ function notify(
   const storedName = sessionStorage.getItem(K_CLIENT_NAME)?.trim();
   const clientName = options?.clientName?.trim() || storedName || undefined;
   const serviceName = getServiceFromPage();
+  const { visitCount } = syncVisitCount();
   const payload: Record<string, unknown> = {
     event,
     pageTitle: cleanPageTitle(),
     pageLabel: getPageLabel(),
     pagePath: pagePathKey(),
     visitorId: getOrCreateSessionId(),
+    visitCount,
+    deviceType: getSmsDeviceType(),
     humanPageView: true,
     isMetaRealVisitor: isMetaRealVisitor(),
   };

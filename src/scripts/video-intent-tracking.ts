@@ -10,6 +10,8 @@ import {
 } from "./video-visitor-storage";
 import {
   captureSmsTrafficParams,
+  getSmsDeviceType,
+  type SmsDeviceType,
   trafficFieldsForPayload,
 } from "./sms-client-context";
 
@@ -46,7 +48,7 @@ interface TrackPayload {
   utmSource: string;
   utmMedium: string;
   utmCampaign: string;
-  deviceType: "mobile" | "desktop";
+  deviceType: SmsDeviceType;
   referrer: string;
   lastKnownCity?: string;
   humanConfirmed?: boolean;
@@ -61,16 +63,6 @@ function cleanPageTitle(): string {
   return t.trim() || location.pathname || "Page";
 }
 
-function getDeviceType(): "mobile" | "desktop" {
-  if (typeof window.matchMedia === "function") {
-    if (window.matchMedia("(max-width: 768px)").matches) return "mobile";
-  }
-  const ua = navigator.userAgent || "";
-  if (/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(ua)) {
-    return "mobile";
-  }
-  return "desktop";
-}
 
 function captureUtm(): void {
   captureSmsTrafficParams();
@@ -113,7 +105,7 @@ function readUtm(): { utmSource: string; utmMedium: string; utmCampaign: string 
 }
 
 function pagePath(): string {
-  return `${location.pathname}${location.search || ""}`.slice(0, 220);
+  return location.pathname.slice(0, 180);
 }
 
 function playSessionKey(youtubeId: string): string {
@@ -181,7 +173,7 @@ function buildBasePayload(
     utmSource: utm.utmSource,
     utmMedium: utm.utmMedium,
     utmCampaign: utm.utmCampaign,
-    deviceType: getDeviceType(),
+    deviceType: getSmsDeviceType(),
     referrer: (document.referrer || "").slice(0, 300),
     isMetaTraffic: Boolean(traffic.isMetaTraffic),
     fbclid: String(traffic.fbclid || ""),

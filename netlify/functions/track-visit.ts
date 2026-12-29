@@ -1,4 +1,5 @@
 import twilio from "twilio";
+import { cleanPath, formatNotification, formatTimeToronto, type TrafficDisplayInput } from "../../src/lib/sms-display.ts";
 import {
     evaluatePageViewSms,
     extractClientIp,
@@ -19,7 +20,7 @@ type VisitSmsEvent =
     | "form_start"
     | "form_submit";
 
-interface TrackPayload {
+interface TrackPayload extends TrafficDisplayInput {
     event?: VisitSmsEvent;
     pageTitle?: string;
     pageLabel?: string;
@@ -37,6 +38,10 @@ interface TrackPayload {
     isMetaRealVisitor?: boolean;
     humanPageView?: boolean;
     dwellSeconds?: number;
+    visitCount?: number;
+    deviceType?: string;
+    entryPath?: string;
+    entryLabel?: string;
 }
 
 interface GeoResult {
@@ -145,142 +150,22 @@ async function resolveGeo(
     };
 }
 
-function formatTimeMontreal(d: Date): string {
-    const s = d.toLocaleTimeString("fr-CA", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "America/Toronto",
+function smsBodyForEvent(event: VisitSmsEvent, geo: GeoResult, body: TrackPayload, metaTraffic: boolean): string {
+    const labels: Record<VisitSmsEvent, string> = {
+        page_enter: "Visite du site",
+        calculator: "Ouverture de l’estimateur",
+        call_click: "Clic pour appeler (appel non confirmé)",
+        form_start: "Formulaire démarré",
+        form_submit: "Demande d’estimation envoyée",
+    };
+    return formatNotification({
+        ...body,
+        eventLabel: labels[event],
+        city: geo.city,
+        isMetaTraffic: metaTraffic,
+        clientName: event === "page_enter" ? undefined : body.clientName,
+        time: formatTimeToronto(new Date()),
     });
-    return s.replace(":", " h ");
-}
-
-function sanitizeTitle(raw: string): string {
-    let t = (raw || "").trim();
-    const pipe = t.indexOf("|");
-    if (pipe > 0) t = t.slice(0, pipe).trim();
-    return t.slice(0, 120) || "Page";
-}
-
-function resolveTrafficSource(
-    body: TrackPayload,
-    metaTraffic: boolean,
-    metaReal: boolean,
-): string {
-    const fromClient = (body.trafficSource || "").trim();
-    if (fromClient) return fromClient.slice(0, 40);
-    if (metaReal || metaTraffic) return "Meta";
-    const src = (body.utmSource || "").toLowerCase();
-    const med = (body.utmMedium || "").toLowerCase();
-    if (src === "google" && (med === "cpc" || med === "ppc" || med === "paid")) {
-        return "Google Ads";
-    }
-    if (src.includes("google")) return "Google";
-    const ref = (body.referrer || "").toLowerCase();
-    if (ref.includes("google.")) return "Google";
-    if (ref.includes("facebook.") || ref.includes("instagram.")) return "Meta";
-    if (ref.includes("bing.")) return "Bing";
-    if (body.utmSource?.trim()) {
-        const raw = body.utmSource.trim();
-        return raw.charAt(0).toUpperCase() + raw.slice(1);
-    }
-    return "Direct";
-}
-
-function formatCityLine(geo: GeoResult): string {
-    return geo.city?.trim() ? geo.city.trim() : "inconnue";
-}
-
-function smsBodyForEvent(
-    event: VisitSmsEvent,
-    geo: GeoResult,
-    opts: {
-        pageTitle: string;
-        pageLabel: string;
-        pagePath: string;
-        serviceName: string;
-        clientName?: string;
-        trafficSource: string;
-        metaReal: boolean;
-    },
-): string {
-    const timeStr = formatTimeMontreal(new Date());
-    const cityLine = formatCityLine(geo);
-    const pageDisplay =
-        opts.serviceName.trim() ||
-        opts.pageLabel.trim() ||
-        opts.pageTitle.trim() ||
-        "Page";
-    const namePart =
-        opts.clientName && opts.clientName.trim()
-            ? ` (${opts.clientName.trim()})`
-            : "";
-
-    switch (event) {
-        case "page_enter": {
-            if (opts.metaReal || opts.trafficSource === "Meta") {
-                return [
-                    "Un visiteur provenant de Meta est entré sur le site",
-                    `Page : ${pageDisplay}`,
-                    `Chemin : ${opts.pagePath}`,
-                    `Source : Meta`,
-                    `Ville : ${cityLine}`,
-                    `Heure : ${timeStr}`,
-                ].join("\n");
-            }
-            return [
-                "Nouveau visiteur sur le site",
-                `Page : ${pageDisplay}`,
-                `Chemin : ${opts.pagePath}`,
-                `Source : ${opts.trafficSource}`,
-                `Ville : ${cityLine}`,
-                `Heure : ${timeStr}`,
-            ].join("\n");
-        }
-
-        case "calculator":
-            return [
-                "Action : Ouverture estimateur",
-                `Page : ${pageDisplay}`,
-                `Chemin : ${opts.pagePath}`,
-                `Source : ${opts.trafficSource}`,
-                `Ville : ${cityLine}${namePart}`,
-                `Heure : ${timeStr}`,
-            ].join("\n");
-
-        case "call_click":
-            return [
-                "Action : Clic pour appeler",
-                `Page : ${pageDisplay}`,
-                `Chemin : ${opts.pagePath}`,
-                `Source : ${opts.trafficSource}`,
-                `Ville : ${cityLine}${namePart}`,
-                `Heure : ${timeStr}`,
-            ].join("\n");
-
-        case "form_start":
-            return [
-                "Action : Formulaire démarré",
-                `Page : ${pageDisplay}`,
-                `Chemin : ${opts.pagePath}`,
-                `Source : ${opts.trafficSource}`,
-                `Ville : ${cityLine}${namePart}`,
-                `Heure : ${timeStr}`,
-            ].join("\n");
-
-        case "form_submit":
-            return [
-                "Action : Demande d'estimation envoyée",
-                `Page : ${pageDisplay}`,
-                `Chemin : ${opts.pagePath}`,
-                `Source : ${opts.trafficSource}`,
-                `Ville : ${cityLine}${namePart}`,
-                `Heure : ${timeStr}`,
-            ].join("\n");
-
-        default:
-            return `Notification ${event}. Page : ${pageDisplay}. Heure : ${timeStr}.`;
-    }
 }
 
 function notifyTierForEvent(event: VisitSmsEvent): NotifyTier {
@@ -448,7 +333,7 @@ export default async (req: Request): Promise<Response> => {
         );
     }
 
-    const pagePath = (body.pagePath || "").slice(0, 200) || "/";
+    const pagePath = cleanPath(body.pagePath);
     const throttle = shouldThrottleNotify({
         ipHash,
         visitorHash,
@@ -479,21 +364,7 @@ export default async (req: Request): Promise<Response> => {
         });
     }
 
-    const pageTitle = sanitizeTitle(body.pageTitle || "");
-    const pageLabel = sanitizeTitle(body.pageLabel || pageTitle);
-    const serviceName = sanitizeTitle(body.serviceName || "");
-    const client = (body.clientName || "").trim();
-    const trafficSource = resolveTrafficSource(body, metaTraffic, metaReal);
-
-    const messageBody = smsBodyForEvent(event, geo, {
-        pageTitle,
-        pageLabel,
-        pagePath,
-        serviceName,
-        clientName: client,
-        trafficSource,
-        metaReal: metaReal && metaTraffic,
-    });
+    const messageBody = smsBodyForEvent(event, geo, body, metaTraffic);
 
     const clientTwilio = twilio(accountSid, authToken);
 

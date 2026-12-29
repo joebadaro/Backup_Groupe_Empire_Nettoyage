@@ -3,8 +3,34 @@
  * Indépendant du Meta Pixel.
  */
 
+import { classifyTraffic, cleanPath, externalReferrerOrigin, googleAdSignals, pageDisplayName } from "../lib/sms-display";
+
 const K_UTM = "empire_vit_utm_v1";
 const K_FBCLID = "empire_meta_fbclid_v1";
+const K_ATTRIBUTION = "empire_sms_attribution_v1";
+
+interface AttributionContext { googleAds: boolean; googleCampaignId: string; entryReferrer: string; entryPath: string; entryLabel: string; }
+let attributionFallback: AttributionContext | undefined;
+function getAttribution(): AttributionContext | undefined {
+  try { const raw = sessionStorage.getItem(K_ATTRIBUTION); if (raw) return JSON.parse(raw); } catch { /* ignore */ }
+  return attributionFallback;
+}
+function captureAttribution(): boolean {
+  const signals = googleAdSignals(location.search);
+  const ref = externalReferrerOrigin(document.referrer || "", location.hostname);
+  const params = new URLSearchParams(location.search);
+  const explicit = signals.googleAds || Boolean(params.get("utm_source") || params.get("utm_medium") || params.get("fbclid"));
+  const previous = getAttribution();
+  // Retain the acquisition source across internal navigation. Refresh on a newly tagged or external entry.
+  if (previous && !explicit && (!ref || ref === previous.entryReferrer)) return false;
+  if (previous) {
+    try { sessionStorage.removeItem(K_UTM); sessionStorage.removeItem(K_FBCLID); } catch { /* ignore */ }
+  }
+  const context: AttributionContext = { ...signals, entryReferrer: ref, entryPath: cleanPath(location.pathname), entryLabel: pageDisplayName(location.pathname, getPageLabel()) };
+  attributionFallback = context;
+  try { sessionStorage.setItem(K_ATTRIBUTION, JSON.stringify(context)); } catch { /* ignore */ }
+  return true;
+}
 
 export interface SmsTrafficContext {
   utmSource: string;
@@ -12,19 +38,25 @@ export interface SmsTrafficContext {
   utmCampaign: string;
   fbclid: string;
   isMetaTraffic: boolean;
+  googleAds: boolean;
+  googleCampaignId: string;
+  entryReferrer: string;
+  entryPath: string;
+  entryLabel: string;
 }
 
 export function captureSmsTrafficParams(): void {
+  const newEntry = captureAttribution();
   try {
     const params = new URLSearchParams(location.search);
     const fbclid = params.get("fbclid") || "";
     if (fbclid) sessionStorage.setItem(K_FBCLID, fbclid);
 
-    if (sessionStorage.getItem(K_UTM)) return;
+    if (!newEntry && sessionStorage.getItem(K_UTM)) return;
     const utmSource = params.get("utm_source") || "";
     const utmMedium = params.get("utm_medium") || "";
     const utmCampaign = params.get("utm_campaign") || "";
-    if (utmSource || utmMedium || utmCampaign || fbclid) {
+    if (utmSource || utmMedium || utmCampaign || fbclid || googleAdSignals(location.search).googleAds) {
       sessionStorage.setItem(
         K_UTM,
         JSON.stringify({ utmSource, utmMedium, utmCampaign }),
@@ -62,13 +94,8 @@ export function readSmsTrafficContext(): SmsTrafficContext {
     }
   })();
 
-  return {
-    utmSource,
-    utmMedium,
-    utmCampaign,
-    fbclid,
-    isMetaTraffic: detectMetaTraffic(utmSource, utmMedium, fbclid),
-  };
+  const attribution = getAttribution() || { ...googleAdSignals(location.search), entryReferrer: externalReferrerOrigin(document.referrer || "", location.hostname), entryPath: cleanPath(location.pathname), entryLabel: pageDisplayName(location.pathname, getPageLabel()) };
+  return { utmSource, utmMedium, utmCampaign, fbclid, isMetaTraffic: detectMetaTraffic(utmSource, utmMedium, fbclid), ...attribution };
 }
 
 function detectMetaTraffic(
@@ -152,24 +179,16 @@ export function formatTrafficSource(
   referrer?: string,
 ): string {
   const traffic = readSmsTrafficContext();
-  const src = (utmSource ?? traffic.utmSource).toLowerCase();
-  const med = (utmMedium ?? traffic.utmMedium).toLowerCase();
-  const ref = (referrer ?? document.referrer ?? "").toLowerCase();
+  return classifyTraffic({ ...traffic, utmSource: utmSource ?? traffic.utmSource, utmMedium: utmMedium ?? traffic.utmMedium, referrer: referrer ?? document.referrer }).source;
+}
 
-  if (traffic.isMetaTraffic || traffic.fbclid) return "Meta";
-  if (src === "google" && (med === "cpc" || med === "ppc" || med === "paid")) {
-    return "Google Ads";
-  }
-  if (src.includes("google")) return "Google";
-  if (src.includes("bing")) return "Bing";
-  if (utmSource?.trim() || traffic.utmSource.trim()) {
-    const raw = (utmSource ?? traffic.utmSource).trim();
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
-  }
-  if (ref.includes("google.")) return "Google";
-  if (ref.includes("facebook.") || ref.includes("instagram.")) return "Meta";
-  if (ref.includes("bing.")) return "Bing";
-  return "Direct";
+export type SmsDeviceType = "mobile" | "desktop" | "ipad" | "tablet" | "unknown";
+export function getSmsDeviceType(): SmsDeviceType {
+  const ua = navigator.userAgent || "";
+  if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return "ipad";
+  if (/Tablet|Android(?!.*Mobile)|Silk|Kindle/i.test(ua)) return "tablet";
+  if (/Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(ua)) return "mobile";
+  return ua ? "desktop" : "unknown";
 }
 
 function cleanPageTitle(): string {
@@ -235,6 +254,11 @@ export function trafficFieldsForPayload(): Record<string, unknown> {
     utmMedium: t.utmMedium,
     utmCampaign: t.utmCampaign,
     fbclid: t.fbclid,
+    googleAds: t.googleAds,
+    googleCampaignId: t.googleCampaignId,
+    entryReferrer: t.entryReferrer,
+    entryPath: t.entryPath,
+    entryLabel: t.entryLabel,
     isMetaTraffic: t.isMetaTraffic,
     referrer: (document.referrer || "").slice(0, 300),
     trafficSource: formatTrafficSource(),

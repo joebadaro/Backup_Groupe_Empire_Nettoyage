@@ -1,4 +1,5 @@
 import twilio from "twilio";
+import { cleanPath, googleAdSignals, formatNotification, formatTimeToronto, type TrafficDisplayInput } from "../../src/lib/sms-display.ts";
 import {
   extractClientIp,
   hashValue,
@@ -15,7 +16,7 @@ type VideoIntentEvent =
   | "service_page_viewed"
   | "service_video_play_clicked";
 
-interface VideoIntentPayload {
+interface VideoIntentPayload extends TrafficDisplayInput {
   eventType?: VideoIntentEvent;
   pagePath?: string;
   pageTitle?: string;
@@ -36,6 +37,8 @@ interface VideoIntentPayload {
   humanConfirmed?: boolean;
   isMetaTraffic?: boolean;
   fbclid?: string;
+  entryPath?: string;
+  entryLabel?: string;
 }
 
 function logStructured(payload: Record<string, unknown>): void {
@@ -69,110 +72,15 @@ function resolveEffectiveCity(req: Request, lastKnownCity: string): string {
   return "";
 }
 
-function formatTimeMontreal(iso?: string): string {
-  const d = iso ? new Date(iso) : new Date();
-  const safe = Number.isNaN(d.getTime()) ? new Date() : d;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "America/Toronto",
-  }).formatToParts(safe);
-  const hour = parts.find((p) => p.type === "hour")?.value ?? "00";
-  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
-  return `${hour}:${minute}`;
-}
-
-function sanitizeTitle(raw: string): string {
-  let t = (raw || "").trim();
-  const pipe = t.indexOf("|");
-  if (pipe > 0) t = t.slice(0, pipe).trim();
-  return t.slice(0, 120) || "Page";
-}
-
-function formatVisitLabel(count: number | undefined): string {
-  if (!count || count < 1 || !Number.isFinite(count)) return "inconnue";
-  if (count === 1) return "1re visite";
-  if (count === 2) return "2e visite";
-  return `${count}e visite`;
-}
-
-function formatSource(
-  utmSource: string,
-  utmMedium: string,
-  referrer: string,
-): string {
-  const src = utmSource.toLowerCase();
-  const med = utmMedium.toLowerCase();
-  if (src === "google" && (med === "cpc" || med === "ppc" || med === "paid")) {
-    return "Google Ads";
-  }
-  if (utmSource.trim()) {
-    return utmSource.trim().charAt(0).toUpperCase() + utmSource.trim().slice(1);
-  }
-  const ref = referrer.toLowerCase();
-  if (ref.includes("google.")) return "Google";
-  if (ref.includes("facebook.") || ref.includes("fb.")) return "Facebook";
-  if (ref.includes("bing.")) return "Bing";
-  return "direct";
-}
-
-function formatDevice(deviceType: string): string {
-  return deviceType.toLowerCase() === "mobile" ? "Mobile" : "Desktop";
-}
-
-function buildSmsBody(
-  event: VideoIntentEvent,
-  payload: Required<
-    Pick<
-      VideoIntentPayload,
-      | "pageTitle"
-      | "serviceName"
-      | "videoTitle"
-      | "visitCount"
-      | "deviceType"
-      | "utmSource"
-      | "utmMedium"
-      | "referrer"
-    >
-  > & { timestamp?: string },
-  city: string,
-): string {
-  const page = sanitizeTitle(payload.serviceName || payload.pageTitle);
-  const video = (payload.videoTitle || "").trim() || "inconnue";
-  const visit = formatVisitLabel(payload.visitCount);
-  const timeStr = formatTimeMontreal(payload.timestamp);
-  const source = formatSource(
-    payload.utmSource || "",
-    payload.utmMedium || "",
-    payload.referrer || "",
-  );
-  const cityLine = city ? city : "inconnue";
-  const device = formatDevice(payload.deviceType || "desktop");
-
-  if (event === "service_page_viewed") {
-    return [
-      "Nouveau visiteur probable",
-      `Ville : ${cityLine}`,
-      `Page : ${page}`,
-      "Action : Page visitée",
-      `Appareil : ${device}`,
-      `Visite estimée : ${visit}`,
-      `Source : ${source}`,
-      `Heure : ${timeStr}`,
-    ].join("\n");
-  }
-
-  return [
-    "Clic vidéo",
-    `Ville : ${cityLine}`,
-    `Page : ${page}`,
-    `Vidéo : ${video}`,
-    `Appareil : ${device}`,
-    `Visite estimée : ${visit}`,
-    `Source : ${source}`,
-    `Heure : ${timeStr}`,
-  ].join("\n");
+function buildSmsBody(event: VideoIntentEvent, payload: VideoIntentPayload, city: string): string {
+  const time = payload.timestamp ? new Date(payload.timestamp) : new Date();
+  return formatNotification({
+    ...payload,
+    eventLabel: event === "service_page_viewed" ? "Visite du site" : "Clic vidéo",
+    videoTitle: event === "service_video_play_clicked" ? payload.videoTitle || "Inconnue" : undefined,
+    city,
+    time: formatTimeToronto(Number.isNaN(time.getTime()) ? new Date() : time),
+  });
 }
 
 function strField(value: unknown, max: number): string {
@@ -194,9 +102,15 @@ function parsePayload(body: VideoIntentPayload): VideoIntentPayload | null {
       ? Math.min(999, Math.max(1, Math.floor(body.visitCount)))
       : undefined;
 
+  const legacySignals = googleAdSignals(strField(body.pagePath, 1000));
   return {
     eventType,
-    pagePath: strField(body.pagePath, 220),
+    pagePath: cleanPath(body.pagePath),
+    googleAds: body.googleAds === true || legacySignals.googleAds,
+    googleCampaignId: strField(body.googleCampaignId, 20) || legacySignals.googleCampaignId,
+    entryReferrer: strField(body.entryReferrer, 300),
+    entryPath: body.entryPath ? cleanPath(body.entryPath) : "",
+    entryLabel: strField(body.entryLabel, 120),
     pageTitle: strField(body.pageTitle, 120),
     serviceName: strField(body.serviceName, 120),
     videoTitle: strField(body.videoTitle, 200),
@@ -356,22 +270,7 @@ export default async (req: Request): Promise<Response> => {
     });
   }
 
-  const smsBody = buildSmsBody(
-    payload.eventType,
-    {
-      pageTitle: payload.pageTitle || "",
-      serviceName: payload.serviceName || "",
-      videoTitle: payload.videoTitle || "",
-      visitCount: payload.visitCount,
-      deviceType: payload.deviceType || "desktop",
-      utmSource: payload.utmSource || "",
-      utmMedium: payload.utmMedium || "",
-      utmCampaign: payload.utmCampaign || "",
-      referrer: payload.referrer || "",
-      timestamp: payload.timestamp,
-    },
-    cityLine === "inconnue" ? "" : cityLine,
-  );
+  const smsBody = buildSmsBody(payload.eventType, { ...payload, isMetaTraffic: metaTraffic }, cityLine === "inconnue" ? "" : cityLine);
 
   const cleanPayload = {
     eventType: payload.eventType,
