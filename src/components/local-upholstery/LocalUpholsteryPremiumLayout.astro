@@ -4,6 +4,7 @@ import ConversionCtaPriorityGroup from "../ConversionCtaPriorityGroup.astro";
 import ServiceVideoProof from "../ServiceVideoProof.astro";
 
 export interface Props {
+  brossardVideo?: boolean;
   cityBadge: string;
   h1: string;
   problemTitle: string;
@@ -20,6 +21,7 @@ export interface Props {
 }
 
 const {
+  brossardVideo = false,
   cityBadge,
   h1,
   problemTitle,
@@ -59,7 +61,7 @@ const heroSlides = [
   },
 ];
 
-const videoCopy = isEn
+const defaultVideoCopy = isEn
   ? {
       title: "See our upholstery cleaning in action",
       subtitle: "A real example of in-home sofa cleaning",
@@ -84,6 +86,15 @@ const videoCopy = isEn
       allVideosLabel: undefined,
       closeLabel: undefined,
     };
+
+const videoCopy = brossardVideo ? {
+  ...defaultVideoCopy,
+  title: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage d’un sofa et d’une causeuse à Brossard",
+  subtitle: isEn ? "A local job filmed by our team" : "Une intervention de notre équipe à Brossard",
+  description: isEn ? "See how our team combined steam cleaning and an enzyme treatment on this sofa and loveseat." : "Voyez comment notre équipe a combiné le nettoyage à la vapeur et un traitement enzymatique sur ces deux meubles.",
+  youtubeTitle: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage de sofa et de causeuse à Brossard",
+  posterAlt: isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage d’un sofa et d’une causeuse à Brossard",
+} : defaultVideoCopy;
 
 const textileBox = isEn
   ? {
@@ -144,7 +155,8 @@ const textileBox = isEn
             title={videoCopy.title}
             subtitle={videoCopy.subtitle}
             description={videoCopy.description}
-            youtubeId="auWtvSvqucg"
+            youtubeId={brossardVideo ? "iZqbmcUTjJA" : "auWtvSvqucg"}
+            posterUrl={brossardVideo ? "/images/videos/video-thumb-sofa-brossard.webp" : undefined}
             youtubeTitle={videoCopy.youtubeTitle}
             allVideosHref={videoCopy.allVideosHref}
             videoAspectRatio="9 / 16"
