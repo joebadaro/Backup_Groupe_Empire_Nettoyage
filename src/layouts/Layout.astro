@@ -92,19 +92,22 @@ const description = Astro.props.description ?? defaultDescription;
           window.gtag("event", name, params || {});
         }
 
-        /* GTM parity: phone_call / phone_call_mobile click triggers */
+        /* Un seul événement par clic sur un lien tel:, en FR et en EN. */
         document.addEventListener(
           "click",
           function (e) {
             var t = e.target;
             if (!t) return;
             var telHit = closestMatch(t, 'a[href^="tel:"]');
-            var mobileHit = closestMatch(
-              t,
-              "a.sticky-btn.btn-call, #header-choice-modal-primary-call",
-            );
-            if (telHit) fire("phone_call");
-            if (mobileHit) fire("phone_call_mobile");
+            if (!telHit) return;
+            var placement = "direct_link";
+            if (telHit.id === "header-choice-modal-primary-call") placement = "contact_modal";
+            else if (closestMatch(telHit, "#after-hours-phone-popup")) placement = "hours_popup";
+            else if (closestMatch(telHit, "a.sticky-btn.btn-call")) placement = "sticky_bar";
+            else if (closestMatch(telHit, "header")) placement = "header";
+            else if (closestMatch(telHit, "footer")) placement = "footer";
+            else if (closestMatch(telHit, ".hero-section")) placement = "hero";
+            fire("phone_call", { call_placement: placement });
           },
           true,
         );
