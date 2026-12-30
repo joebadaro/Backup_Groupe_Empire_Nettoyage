@@ -65,5 +65,5 @@ export function isWithinDaySchedule(
   const now = parts.hour * 60 + parts.minute;
   const start = parseTimeToMinutes(schedule.start);
   const end = parseTimeToMinutes(schedule.end);
-  return now >= start && now <= end;
+  return now >= start && now < end;
 }

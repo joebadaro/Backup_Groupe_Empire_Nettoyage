@@ -1,4 +1,5 @@
 ---
+import { REGULAR_HOURS } from "../config/regularHours";
 import { PHONES } from "../config/phones";
 
 interface Props {
@@ -167,8 +168,8 @@ const jsonLD = {
                 "Saturday",
                 "Sunday",
             ],
-            opens: "08:00",
-            closes: "20:00",
+            opens: REGULAR_HOURS.start,
+            closes: REGULAR_HOURS.end,
         },
     ],
     sameAs: [

@@ -1,3 +1,4 @@
+import { REGULAR_HOURS } from "./regularHours";
 import { PHONES } from "./phones";
 
 export const HEADER_CTA_BUTTON = {
@@ -30,20 +31,17 @@ export const PRIMARY_CALL_BUTTON = {
 export const HEADER_MODAL_AVAILABILITY = {
   /** Lundi au vendredi */
   weekday: {
-    start: "08:00",
-    end: "21:00",
+    ...REGULAR_HOURS,
     /** Début du mode « soirée » en semaine (avant = journée) */
     eveningStart: "16:00",
   },
   /** Samedi */
   saturday: {
-    start: "09:00",
-    end: "21:00",
+    ...REGULAR_HOURS,
   },
   /** Dimanche */
   sunday: {
-    start: "09:00",
-    end: "21:00",
+    ...REGULAR_HOURS,
   },
 } as const;
 

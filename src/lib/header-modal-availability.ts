@@ -3,6 +3,7 @@ import { HEADER_MODAL_AVAILABILITY } from "../config/headerChoiceModal";
 import { getHeaderModalDebugMode } from "./header-modal-debug";
 import {
   getMontrealTimeParts,
+  isWithinDaySchedule,
   parseTimeToMinutes,
   type MontrealTimeParts,
 } from "./montreal-time";
@@ -32,17 +33,6 @@ function isWeekend(weekday: WeekdayKey): boolean {
   return weekday === "saturday" || weekday === "sunday";
 }
 
-function isWithinWindow(parts: MontrealTimeParts, window: DayWindow): boolean {
-  const now = parts.hour * 60 + parts.minute;
-  const start = parseTimeToMinutes(window.start);
-  const end = parseTimeToMinutes(window.end);
-  return now >= start && now <= end;
-}
-
-function getGlobalEndMinutes(): number {
-  return parseTimeToMinutes(HEADER_MODAL_AVAILABILITY.weekday.end);
-}
-
 /**
  * Priorité modale manuelle :
  * 1. after_hours; 2. weekend; 3. weekday_evening; 4. weekday_day.
@@ -50,7 +40,7 @@ function getGlobalEndMinutes(): number {
 export function resolveHeaderModalMode(parts: MontrealTimeParts): HeaderModalMode {
   const window = getDayWindow(parts.weekday);
 
-  if (!isWithinWindow(parts, window)) {
+  if (!isWithinDaySchedule(window, parts)) {
     return "after_hours";
   }
 
@@ -73,41 +63,14 @@ export function resolveHeaderModalMode(parts: MontrealTimeParts): HeaderModalMod
 /**
  * Pop-up automatique uniquement pendant les heures disponibles :
  * - lun–ven 16 h–21 h → weekday_evening;
- * - sam–dim 9 h–21 h → weekend;
+ * - sam–dim 8 h–21 h → weekend;
  * - sinon → null (aucun pop-up, y compris après fermeture).
  */
 export function resolveAutoPopupMode(
   parts: MontrealTimeParts,
 ): AutoPopupMode | null {
-  const now = parts.hour * 60 + parts.minute;
-  const globalEnd = getGlobalEndMinutes();
-
-  if (now > globalEnd) {
-    return null;
-  }
-
-  if (isWeekend(parts.weekday)) {
-    const weekendStart = parseTimeToMinutes(
-      HEADER_MODAL_AVAILABILITY.saturday.start,
-    );
-    if (now < weekendStart) {
-      return null;
-    }
-    return "weekend";
-  }
-
-  const weekday = HEADER_MODAL_AVAILABILITY.weekday;
-  const weekdayStart = parseTimeToMinutes(weekday.start);
-  if (now < weekdayStart) {
-    return null;
-  }
-
-  const eveningStart = parseTimeToMinutes(weekday.eveningStart);
-  if (now >= eveningStart) {
-    return "weekday_evening";
-  }
-
-  return null;
+  const mode = resolveHeaderModalMode(parts);
+  return mode === "weekday_evening" || mode === "weekend" ? mode : null;
 }
 
 export function getHeaderModalMode(date = new Date()): HeaderModalMode {

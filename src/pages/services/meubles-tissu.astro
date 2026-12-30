@@ -578,6 +578,7 @@ import ConversionCtaPriorityGroup from "../../components/ConversionCtaPriorityGr
   .slideshow-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
   .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.5s ease-in-out; }
   .slide.active { opacity: 1; }
+  .slideshow-container .slide:nth-of-type(n+3):not(.slide-ready):not(.active) { display: none; }
   .image-overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.2), transparent); pointer-events: none; z-index: 2; }
 
   /* BUTTON STYLES Standardisés */
@@ -678,18 +679,5 @@ import ConversionCtaPriorityGroup from "../../components/ConversionCtaPriorityGr
 </style>
 
 <script>
-  // Slideshow Logic (supports desktop + mobile containers safely)
-  const slideshowContainers = document.querySelectorAll(".slideshow-container");
-  slideshowContainers.forEach((container) => {
-    const slides = container.querySelectorAll(".slide");
-    if (slides.length <= 1) return;
-    let currentSlide = 0;
-    setInterval(() => {
-      slides[currentSlide].classList.remove("active");
-      currentSlide = (currentSlide + 1) % slides.length;
-      slides[currentSlide].classList.add("active");
-    }, 4000);
-  });
-
-
+  import "../../scripts/furniture-slideshow";
 </script>

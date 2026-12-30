@@ -1,3 +1,4 @@
+import { REGULAR_HOURS } from "./regularHours";
 import { PHONES } from "./phones";
 
 /** Fuseau horaire obligatoire pour les horaires d'affichage. */
@@ -31,13 +32,13 @@ export type DaySchedule = {
  * Modifier start/end ou retirer un jour (mettre null) pour ajuster.
  */
 export const AFTER_HOURS_POPUP_SCHEDULE: Record<WeekdayKey, DaySchedule> = {
-  monday: { start: "08:00", end: "21:00" },
-  tuesday: { start: "08:00", end: "21:00" },
-  wednesday: { start: "08:00", end: "21:00" },
-  thursday: { start: "08:00", end: "21:00" },
-  friday: { start: "08:00", end: "21:00" },
-  saturday: { start: "09:00", end: "21:00" },
-  sunday: { start: "09:00", end: "21:00" },
+  monday: { ...REGULAR_HOURS },
+  tuesday: { ...REGULAR_HOURS },
+  wednesday: { ...REGULAR_HOURS },
+  thursday: { ...REGULAR_HOURS },
+  friday: { ...REGULAR_HOURS },
+  saturday: { ...REGULAR_HOURS },
+  sunday: { ...REGULAR_HOURS },
 };
 
 export const AFTER_HOURS_PHONE = {

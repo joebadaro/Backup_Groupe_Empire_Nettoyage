@@ -172,4 +172,4 @@ export const googleReviewsEnReserve: GoogleReviewItem[] = [
 ];
 
 export const googleReviewsMapsUrl =
-  "https://www.google.com/maps/search/?api=1&query=Groupe+Nettoyage+Empire";
+  "https://www.google.com/maps/search/?api=1&query=Groupe+Nettoyage+Empire&query_place_id=ChIJs4j4pryPUaARmhNJFeqKwPA";
