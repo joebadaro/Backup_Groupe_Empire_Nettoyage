@@ -4,6 +4,7 @@ import ConversionCtaPriorityGroup from "../ConversionCtaPriorityGroup.astro";
 import ServiceVideoProof from "../ServiceVideoProof.astro";
 
 export interface Props {
+  brossardVideo?: boolean;
   cityBadge: string;
   h1: string;
   problemTitle: string;
@@ -20,6 +21,7 @@ export interface Props {
 }
 
 const {
+  brossardVideo = false,
   cityBadge,
   h1,
   problemTitle,
@@ -59,6 +61,7 @@ const heroSlides = [
   },
 ];
 
+const localVideoTitle = isEn ? "Sofa and loveseat cleaning in Brossard" : "Nettoyage de sofa et de causeuse à Brossard";
 const videoCopy = isEn
   ? {
       title: "See our upholstery cleaning in action",
@@ -144,11 +147,12 @@ const textileBox = isEn
             title={videoCopy.title}
             subtitle={videoCopy.subtitle}
             description={videoCopy.description}
-            youtubeId="auWtvSvqucg"
-            youtubeTitle={videoCopy.youtubeTitle}
+            youtubeId={brossardVideo ? "iZqbmcUTjJA" : "auWtvSvqucg"}
+            posterUrl={brossardVideo ? "/images/videos/video-thumb-sofa-brossard.webp" : undefined}
+            youtubeTitle={brossardVideo ? localVideoTitle : videoCopy.youtubeTitle}
             allVideosHref={videoCopy.allVideosHref}
             videoAspectRatio="9 / 16"
-            posterAlt={videoCopy.posterAlt}
+            posterAlt={brossardVideo ? localVideoTitle : videoCopy.posterAlt}
             playLabel={videoCopy.playLabel}
             allVideosLabel={videoCopy.allVideosLabel}
             closeLabel={videoCopy.closeLabel}
