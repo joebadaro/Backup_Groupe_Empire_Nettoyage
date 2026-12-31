@@ -445,21 +445,8 @@ import ConversionCtaPriorityGroup from "../../../components/ConversionCtaPriorit
         </div>
     </section>
 
-    <script is:inline>
-        // Force script to run immediately using is:inline
-        (function () {
-            // Slideshow Logic
-            document.querySelectorAll(".slideshow-container").forEach((container) => {
-                const slides = container.querySelectorAll(".slide");
-                if (slides.length <= 1) return;
-                let currentSlide = 0;
-                setInterval(() => {
-                    slides[currentSlide].classList.remove("active");
-                    currentSlide = (currentSlide + 1) % slides.length;
-                    slides[currentSlide].classList.add("active");
-                }, 4000);
-            });
-        })();
+    <script>
+        import "../../../scripts/furniture-slideshow";
     </script>
 
     <style>
@@ -607,6 +594,9 @@ import ConversionCtaPriorityGroup from "../../../components/ConversionCtaPriorit
         }
         .slide.active {
             opacity: 1;
+        }
+        .slideshow-container .slide:nth-of-type(n+3):not(.slide-ready):not(.active) {
+            display: none;
         }
         /* RESPONSIVE */
         @media (max-width: 1024px) {
