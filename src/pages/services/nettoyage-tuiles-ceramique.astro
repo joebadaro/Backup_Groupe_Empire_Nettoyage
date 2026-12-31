@@ -480,33 +480,8 @@ const servicePhotos = {
   </section>
 </Layout>
 
-<script is:inline>
-  (function () {
-    function warmSlide(img) {
-      if (!img || img.complete) return;
-      try {
-        img.loading = "eager";
-      } catch (_) {}
-      if (typeof img.decode === "function") {
-        img.decode().catch(function () {});
-      }
-    }
-
-    document.querySelectorAll(".slideshow-container").forEach((container) => {
-      const slides = container.querySelectorAll(".slide");
-      if (slides.length <= 1) return;
-      let currentSlide = 0;
-      warmSlide(slides[1]);
-
-      setInterval(() => {
-        slides[currentSlide].classList.remove("active");
-        currentSlide = (currentSlide + 1) % slides.length;
-        warmSlide(slides[currentSlide]);
-        warmSlide(slides[(currentSlide + 1) % slides.length]);
-        slides[currentSlide].classList.add("active");
-      }, 4000);
-    });
-  })();
+<script>
+  import "../../scripts/furniture-slideshow";
 </script>
 
   <style>
@@ -762,6 +737,9 @@ const servicePhotos = {
     .slide.active {
       opacity: 1;
       z-index: 2;
+    }
+    .slideshow-container > :global(img.slide:nth-of-type(n+3):not(.slide-ready):not(.active)) {
+      display: none;
     }
     /* RESPONSIVE */
     @media (max-width: 1024px) {
