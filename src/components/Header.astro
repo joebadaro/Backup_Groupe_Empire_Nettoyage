@@ -20,7 +20,7 @@ const currentPath = Astro.url.pathname;
 const isEn = currentPath.startsWith("/en");
 let targetPath = isEn
   ? currentPath.replace(/^\/en/, "") || "/"
-  : "/en" + (currentPath === "/" ? "" : currentPath);
+  : "/en" + currentPath;
 
 /** FR/EN pairs with different path slugs — must match SEO.astro hreflang pairing */
 const pathCore = currentPath.replace(/\/+$/, "") || "/";
@@ -68,7 +68,7 @@ const label = isEn ? "FR" : "EN";
           >{PHONES.main.display}</a
         >
         <a
-          href={isEn ? "/en/promotions" : "/promotions"}
+          href={isEn ? "/en/promotions/" : "/promotions/"}
           class="header-promo-link"
         >
           {isEn ? "Current offers" : "Offres en cours"}
@@ -81,7 +81,7 @@ const label = isEn ? "FR" : "EN";
   <div class="header-main">
     <div class="container header-content">
       <div class="logo">
-        <a href={isEn ? "/en" : "/"} class="logo-link">
+        <a href={isEn ? "/en/" : "/"} class="logo-link">
           <img
             src={logoSrc}
             srcset={logoSrcset}
@@ -99,7 +99,7 @@ const label = isEn ? "FR" : "EN";
       <nav class="main-nav">
         <ul class="nav-list">
           <li>
-            <a href={isEn ? "/en" : "/"} class="nav-item"
+            <a href={isEn ? "/en/" : "/"} class="nav-item"
               >{isEn ? "Home" : "Accueil"}</a
             >
           </li>
@@ -122,8 +122,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/nettoyage-tapis-residentiel"
-                    : "/services/nettoyage-tapis-residentiel"}
+                    ? "/en/services/nettoyage-tapis-residentiel/"
+                    : "/services/nettoyage-tapis-residentiel/"}
                   >{
                     isEn
                       ? "Residential Carpet Cleaning"
@@ -132,8 +132,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/nettoyage-tapis-commercial"
-                    : "/services/nettoyage-tapis-commercial"}
+                    ? "/en/services/nettoyage-tapis-commercial/"
+                    : "/services/nettoyage-tapis-commercial/"}
                   >{
                     isEn
                       ? "Commercial Carpet Cleaning"
@@ -142,8 +142,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/tapis-synthetique"
-                    : "/services/tapis-synthetique"}
+                    ? "/en/services/tapis-synthetique/"
+                    : "/services/tapis-synthetique/"}
                   >{
                     isEn
                       ? "Synthetic Carpet Cleaning"
@@ -152,8 +152,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/tapis-laine"
-                    : "/services/tapis-laine"}
+                    ? "/en/services/tapis-laine/"
+                    : "/services/tapis-laine/"}
                   >{
                     isEn
                       ? "Wool Carpet Cleaning"
@@ -162,8 +162,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/tapis-orientaux"
-                    : "/services/tapis-orientaux"}
+                    ? "/en/services/tapis-orientaux/"
+                    : "/services/tapis-orientaux/"}
                   >{
                     isEn
                       ? "Oriental Rug Cleaning"
@@ -177,8 +177,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/meubles-tissu"
-                    : "/services/meubles-tissu"}
+                    ? "/en/services/meubles-tissu/"
+                    : "/services/meubles-tissu/"}
                   >{
                     isEn
                       ? "Fabric Furniture Cleaning"
@@ -187,8 +187,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/meubles-cuir"
-                    : "/services/meubles-cuir"}
+                    ? "/en/services/meubles-cuir/"
+                    : "/services/meubles-cuir/"}
                   >{
                     isEn
                       ? "Leather Furniture Cleaning"
@@ -197,8 +197,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/nettoyage-desinfection-matelas"
-                    : "/services/nettoyage-desinfection-matelas"}
+                    ? "/en/services/nettoyage-desinfection-matelas/"
+                    : "/services/nettoyage-desinfection-matelas/"}
                   >{
                     isEn
                       ? "Mattress Cleaning & Disinfection"
@@ -207,8 +207,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/nettoyage-tuiles-ceramique"
-                    : "/services/nettoyage-tuiles-ceramique"}
+                    ? "/en/services/nettoyage-tuiles-ceramique/"
+                    : "/services/nettoyage-tuiles-ceramique/"}
                   >{
                     isEn
                       ? "Tile & Grout Cleaning"
@@ -217,8 +217,8 @@ const label = isEn ? "FR" : "EN";
                 >
                 <a
                   href={isEn
-                    ? "/en/services/protecteur"
-                    : "/services/protecteur"}
+                    ? "/en/services/protecteur/"
+                    : "/services/protecteur/"}
                   class="new-service"
                   >{
                     isEn
@@ -231,13 +231,13 @@ const label = isEn ? "FR" : "EN";
           </li>
 
           <li>
-            <a href={isEn ? "/en/equipements" : "/equipements"} class="nav-item"
+            <a href={isEn ? "/en/equipements/" : "/equipements/"} class="nav-item"
               >{isEn ? "Our Equipment" : "Nos Équipements"}</a
             >
           </li>
           <li class="mobile-nav-only">
             <a
-              href={isEn ? "/en/promotions" : "/promotions"}
+              href={isEn ? "/en/promotions/" : "/promotions/"}
               class="nav-item nav-item-promo"
             ><span class="promo-badge">{isEn ? "Our Promotions" : "Nos promotions"}</span></a
             >
@@ -260,50 +260,50 @@ const label = isEn ? "FR" : "EN";
             >
               <a
                 role="menuitem"
-                href={isEn ? "/en/realisations" : "/realisations"}
+                href={isEn ? "/en/realisations/" : "/realisations/"}
                 >{isEn ? "Photo Gallery" : "Galerie photo"}</a
               >
               <a
                 role="menuitem"
-                href={isEn ? "/en/video-gallery" : "/realisations-video"}
+                href={isEn ? "/en/video-gallery/" : "/realisations-video/"}
                 >{isEn ? "Video" : "Vidéo"}</a
               >
             </div>
           </li>
           <li class="mobile-nav-only">
             <a
-              href={isEn ? "/en/realisations" : "/realisations"}
+              href={isEn ? "/en/realisations/" : "/realisations/"}
               class="nav-item">{isEn ? "Photo Gallery" : "Réalisations en photos"}</a
             >
           </li>
           <li class="mobile-nav-only">
             <a
-              href={isEn ? "/en/video-gallery" : "/realisations-video"}
+              href={isEn ? "/en/video-gallery/" : "/realisations-video/"}
               class="nav-item">{isEn ? "Video Gallery" : "Réalisations en vidéo"}</a
             >
           </li>
           <li>
-            <a href={isEn ? "/en/equipe" : "/equipe"} class="nav-item"
+            <a href={isEn ? "/en/equipe/" : "/equipe/"} class="nav-item"
               >{isEn ? "Team" : "Équipe"}</a
             >
           </li>
           <li>
-            <a href={isEn ? "/en/a-propos" : "/a-propos"} class="nav-item"
+            <a href={isEn ? "/en/a-propos/" : "/a-propos/"} class="nav-item"
               >{isEn ? "About" : "À Propos"}</a
             >
           </li>
           <li>
-            <a href={isEn ? "/en/conseils" : "/conseils"} class="nav-item">
+            <a href={isEn ? "/en/conseils/" : "/conseils/"} class="nav-item">
               {isEn ? "Tips" : "Conseils"}
             </a>
           </li>
           <li>
-            <a href={isEn ? "/en/produits" : "/produits"} class="nav-item">
+            <a href={isEn ? "/en/produits/" : "/produits/"} class="nav-item">
               {isEn ? "Products" : "Produits"}
             </a>
           </li>
           <li>
-            <a href={isEn ? "/en/contact" : "/contact"} class="nav-item"
+            <a href={isEn ? "/en/contact/" : "/contact/"} class="nav-item"
               >Contact</a
             >
           </li>
