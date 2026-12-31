@@ -31,3 +31,7 @@ https://groupe-empire-2026.netlify.app/* https://groupenettoyageempire.com/:spla
 /service/c%C3%A9ramique/                                /services/nettoyage-tuiles-ceramique/                  301
 /c%C3%A9ramique                                           /services/nettoyage-tuiles-ceramique/                  301
 /c%C3%A9ramique/                                         /services/nettoyage-tuiles-ceramique/                  301
+
+# Ancienne adresse française du tapis résidentiel avec accent
+/nettoyage-tapis-r%C3%A9sidentiel                         /services/nettoyage-tapis-residentiel/                 301
+/nettoyage-tapis-r%C3%A9sidentiel/                        /services/nettoyage-tapis-residentiel/                 301
